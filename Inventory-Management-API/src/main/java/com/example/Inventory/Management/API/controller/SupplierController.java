@@ -2,6 +2,7 @@ package com.example.Inventory.Management.API.controller;
 
 import com.example.Inventory.Management.API.model.Supplier;
 import com.example.Inventory.Management.API.repository.SupplierRepository;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -21,9 +22,9 @@ public class SupplierController {
 
     private final SupplierRepository supplierRepository;
 
-    // 8. POST /suppliers -> Register a brand new supplier
+    // 8. POST /suppliers -> Register a brand new supplier (With Validation!)
     @PostMapping
-    public ResponseEntity<Supplier> createSupplier(@RequestBody Supplier supplier) {
+    public ResponseEntity<Supplier> createSupplier(@Valid @RequestBody Supplier supplier) {
         Supplier savedSupplier = supplierRepository.save(supplier);
         return new ResponseEntity<>(savedSupplier, HttpStatus.CREATED);
     }
@@ -38,7 +39,15 @@ public class SupplierController {
         return ResponseEntity.ok(supplierRepository.findAllByDeletedAtIsNull(pageable));
     }
 
-    // 10. DELETE /suppliers/{id} -> Soft delete a supplier
+    // 10. GET /suppliers/{id} -> Retrieve one single supplier
+    @GetMapping("/{id}")
+    public ResponseEntity<Supplier> getSupplierById(@PathVariable Long id) {
+        Supplier supplier = supplierRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new RuntimeException("Supplier not found or soft-deleted with ID: " + id));
+        return ResponseEntity.ok(supplier);
+    }
+
+    // 11. DELETE /suppliers/{id} -> Soft delete a supplier 
     @DeleteMapping("/{id}")
     public ResponseEntity<Map<String, Object>> softDeleteSupplier(@PathVariable Long id) {
         Supplier supplier = supplierRepository.findByIdAndDeletedAtIsNull(id)

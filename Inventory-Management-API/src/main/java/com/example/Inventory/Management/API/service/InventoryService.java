@@ -22,8 +22,10 @@ public class InventoryService {
      * BUSINESS INVARIANT: Stock can NEVER go negative.
      * Uses @Transactional and findByIdWithLock (Pessimistic Locking) to guarantee
      * aggregate consistency under concurrent movements.
+     * * The 'noRollbackFor' parameter ensures that if we throw our custom exception,
+     * the database still saves the REJECTED audit log attempt.
      */
-    @Transactional
+    @Transactional(noRollbackFor = InsufficientStockException.class)
     public StockMovement recordMovement(Long productId, Integer quantity, String type, String reason) {
         
         // 1. Fetch product WITH a database lock to prevent race conditions
@@ -59,7 +61,6 @@ public class InventoryService {
         return stockMovementRepository.save(movement);
     }
     
-    // You can add simple pass-through methods for your Controllers here later
     public Product saveProduct(Product product) {
         return productRepository.save(product);
     }
