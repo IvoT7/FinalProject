@@ -1,82 +1,279 @@
-# 📦 Advanced Inventory Management API (Topic #42)
+# 📦 Advanced Inventory Management API
 
-[![Spring Boot Version](https://img.shields.io/badge/Spring_Boot-3.x-green.svg)](https://spring.io/projects/spring-boot)
-[![Java Version](https://img.shields.io/badge/Java-21-orange.svg)](https://www.oracle.com/java/)
-[![Tier](https://img.shields.io/badge/Assignment_Tier-Challenging_(%2B5%25_Bonus)-blue.svg)]()
+### Topic #42 – Challenging Tier (+5% Bonus)
 
-An enterprise-grade warehouse inventory optimization backend designed to manage product catalogs, suppliers, and transactional inventory flows. The system tracks raw stock balances utilizing a high-performance, denormalized ledger architecture, exposing detailed statistical reporting matrices while prioritizing data consistency across distributed execution threads.
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-green.svg)](https://spring.io/projects/spring-boot)
+[![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://www.oracle.com/java/)
+[![Assignment Tier](https://img.shields.io/badge/Tier-Challenging-blue.svg)]()
 
----
-
-## 🔒 Business Invariant
-
-> **The absolute system invariant:** The computed stock level for any unique SKU must never drop below zero—not even transiently, and not even under high-concurrency race conditions. Any transaction attempting to force inventory into a negative state is rejected, classified as a business violation, and logged.
-
-### Concurrency Enforcement Strategy
-To prevent classic `read-then-write` race conditions, this system employs explicit **Pessimistic Locking** (`LockModeType.PESSIMISTIC_WRITE`) integrated into isolated database transactions (`@Transactional`). When a movement request initiates, the system acquires an exclusive row-level database lock on the product record, forcing concurrent threads to queue. Furthermore, by utilizing `noRollbackFor = InsufficientStockException.class`, the application guarantees that whenever a transaction violates the invariant, the event state is safely stored in the audit log as `REJECTED` before a `409 Conflict` error code is dispatched to the client.
+An enterprise-grade inventory management backend built with Spring Boot. The system manages products, suppliers, and stock movements while guaranteeing inventory consistency through transactional processing and pessimistic locking.
 
 ---
 
-## 🚀 Local Deployment Setup
+## 📋 Table of Contents
 
-Ensure you are using a Java 21 compatible development kit. Build and run the self-contained server environment with a single command from your terminal:
+* Features
+* Business Invariant
+* Technology Stack
+* API Endpoints
+* Security
+* Running the Application
+* Swagger & Database Console
+* Testing with cURL
+* Concurrency Strategy
+* Assignment Requirements
+
+---
+
+# ✨ Features
+
+✅ Product Management
+
+✅ Supplier Management
+
+✅ Stock Movement Tracking
+
+✅ Inventory Audit Trail
+
+✅ Soft Delete Support
+
+✅ Pagination & Filtering
+
+✅ Global Exception Handling
+
+✅ API Key Authentication
+
+✅ Monthly Movement Reporting
+
+✅ Concurrency-Safe Inventory Updates
+
+---
+
+# 🔒 Business Invariant
+
+> The stock quantity of a product must never become negative.
+
+Any stock movement that would reduce inventory below zero is automatically rejected.
+
+### Example
+
+| Operation     | Stock    |
+| ------------- | -------- |
+| Initial Stock | 5        |
+| Sale (-3)     | 2        |
+| Sale (-4)     | Rejected |
+| Final Stock   | 2        |
+
+If a violation occurs:
+
+* Inventory remains unchanged
+* HTTP `409 Conflict` is returned
+* The failed attempt is stored in the audit log as `REJECTED`
+
+---
+
+# ⚙️ Technology Stack
+
+| Technology      | Purpose              |
+| --------------- | -------------------- |
+| Java 21         | Programming Language |
+| Spring Boot 3.x | Backend Framework    |
+| Spring Data JPA | Persistence Layer    |
+| H2 Database     | In-Memory Database   |
+| Maven           | Build Tool           |
+| Swagger/OpenAPI | API Documentation    |
+
+---
+
+# 📡 API Endpoints
+
+## Products
+
+| Method | Endpoint                   | Description                          |
+| ------ | -------------------------- | ------------------------------------ |
+| POST   | `/products`                | Create a product                     |
+| GET    | `/products`                | List products (pagination supported) |
+| GET    | `/products/{id}`           | Get product details                  |
+| GET    | `/products/{id}/stock`     | Retrieve current stock               |
+| POST   | `/products/{id}/movements` | Create stock movement                |
+| GET    | `/products/{id}/movements` | View movement history                |
+| DELETE | `/products/{id}`           | Soft delete product                  |
+
+## Suppliers
+
+| Method | Endpoint          | Description          |
+| ------ | ----------------- | -------------------- |
+| POST   | `/suppliers`      | Create supplier      |
+| GET    | `/suppliers`      | List suppliers       |
+| GET    | `/suppliers/{id}` | Get supplier details |
+| DELETE | `/suppliers/{id}` | Soft delete supplier |
+
+## Reports
+
+| Method | Endpoint                    | Description                       |
+| ------ | --------------------------- | --------------------------------- |
+| GET    | `/reports/movement-summary` | Monthly inventory movement report |
+
+---
+
+# 🔑 Security
+
+All protected endpoints require the following header:
+
+```http
+X-API-Key: demo-key-2026
+```
+
+---
+
+# 🚀 Running the Application
+
+## Prerequisites
+
+* Java 21
+* Maven
+
+## Start the Server
 
 ```bash
 ./mvnw spring-boot:run
+```
 
-Once the application initialization sequence concludes, access your local graphical testing dashboards:
+Application URL:
 
-Interactive Swagger Interface: http://localhost:8080/swagger-ui.html
+```text
+http://localhost:8080
+```
 
-In-Memory H2 DB Workspace Console: http://localhost:8080/h2-console
+---
 
-JDBC URL: jdbc:h2:mem:inventorydb
+# 📖 Swagger Documentation
 
-User / Pass: Ivo / Ivo2003Ivo
+Swagger UI:
 
-🔑 Global Security Header
-Every protected resource route requires authentication validation checks. You must append the following global key pair directly inside your client request collection headers:
-X-API-Key: demo-key-2026
+```text
+http://localhost:8080/swagger-ui.html
+```
 
-🛠️ Verification Command Compendium (cURL Examples)
-1. Register a Global Supplier (Create)
+---
+
+# 🗄️ H2 Database Console
+
+H2 Console:
+
+```text
+http://localhost:8080/h2-console
+```
+
+Connection Settings:
+
+```text
+JDBC URL : jdbc:h2:mem:inventorydb
+Username : Ivo
+Password : Ivo2003Ivo
+```
+
+---
+
+# 🔄 Concurrency Strategy
+
+To prevent race conditions and maintain inventory consistency, the application uses:
+
+```java
+LockModeType.PESSIMISTIC_WRITE
+```
+
+inside transactional service methods.
+
+### Workflow
+
+1. Product row is locked.
+2. Stock validation occurs.
+3. Movement is recorded.
+4. Stock is updated.
+5. Transaction commits.
+
+Concurrent requests targeting the same product must wait until the active transaction completes.
+
+Rejected transactions are persisted as audit records before returning:
+
+```http
+409 Conflict
+```
+
+---
+
+# 🧪 Testing with cURL
+
+## Create Supplier
+
+```bash
 curl -X POST http://localhost:8080/suppliers \
-  -H "X-API-Key: demo-key-2026" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "KLIG Automotive Wholesale"}'
+-H "X-API-Key: demo-key-2026" \
+-H "Content-Type: application/json" \
+-d '{"name":"KLIG Automotive Wholesale"}'
+```
 
-2. Populate Product Inventory Ledger (Create)
+## Create Product
+
+```bash
 curl -X POST http://localhost:8080/products \
-  -H "X-API-Key: demo-key-2026" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "BMW AGM 95Ah Battery", "sku": "BMW-AGM-95", "price": 180.00, "quantity": 5, "supplierId": 1}'
+-H "X-API-Key: demo-key-2026" \
+-H "Content-Type: application/json" \
+-d '{"name":"BMW AGM 95Ah Battery","sku":"BMW-AGM-95","price":180.00,"quantity":5,"supplierId":1}'
+```
 
-3. Read Active Catalog Index (Paginated Read)
+## Get Products
+
+```bash
 curl -X GET "http://localhost:8080/products?page=0&size=10" \
-  -H "X-API-Key: demo-key-2026"
+-H "X-API-Key: demo-key-2026"
+```
 
-4. Execute a Transactional Sale (Update Resource)
+## Create Stock Movement
+
+```bash
 curl -X POST http://localhost:8080/products/1/movements \
-  -H "X-API-Key: demo-key-2026" \
-  -H "Content-Type: application/json" \
-  -d '{"type": "SALE", "quantity": -3, "reason": "Retail Counter Checkout"}'
+-H "X-API-Key: demo-key-2026" \
+-H "Content-Type: application/json" \
+-d '{"type":"SALE","quantity":-3,"reason":"Retail Counter Checkout"}'
+```
 
-5. Isolate Historical System Metric Summary (Aggregated Report)
+## Generate Movement Report
+
+```bash
 curl -X GET http://localhost:8080/reports/movement-summary \
-  -H "X-API-Key: demo-key-2026"
+-H "X-API-Key: demo-key-2026"
+```
 
-6. Mark a Product Record for Deletion (Soft Delete)
+## Soft Delete Product
+
+```bash
 curl -X DELETE http://localhost:8080/products/1 \
-  -H "X-API-Key: demo-key-2026"
+-H "X-API-Key: demo-key-2026"
+```
 
-Method,Endpoint,Functional Context,Expected Status
-POST,/products,Register a new unique inventory product,210 Created
-GET,/products,Query active products (Supports filters/Pagination),200 OK
-GET,/products/{id}/stock,Fetch real-time total stock level quantity,200 OK
-POST,/products/{id}/movements,Append stock movement item (± adjustments),201 Created / 409
-GET,/products/{id}/movements,Trace item ledger audit sheets (Paginated),200 OK
-DELETE,/products/{id},Soft-delete a product from visible arrays,200 OK / 202
-POST,/suppliers,Introduce a corporate distribution supplier,201 Created
-GET,/reports/movement-summary,Monthly structural inventory distribution report,200 OK
+---
 
-Developed as part of the Java Spring Boot Core Framework Competency Assessment 2026 · UACS
+# 🎓 Assignment Requirements Covered
+
+* REST API Development
+* CRUD Operations
+* DTO Validation
+* Exception Handling
+* Pagination
+* Soft Delete Architecture
+* Authentication via API Key
+* Transaction Management
+* Concurrency Control
+* Reporting Endpoint
+* Swagger Documentation
+
+---
+
+## 👨‍💻 Academic Information
+
+**Course:** Java Spring Boot Core Framework Competency Assessment 2026
+**Institution:** UACS
+**Assignment Topic:** #42 – Advanced Inventory Management API
+**Difficulty Tier:** Challenging (+5% Bonus)
