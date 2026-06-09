@@ -23,3 +23,60 @@ Ensure you are using a Java 21 compatible development kit. Build and run the sel
 
 ```bash
 ./mvnw spring-boot:run
+
+Once the application initialization sequence concludes, access your local graphical testing dashboards:
+
+Interactive Swagger Interface: http://localhost:8080/swagger-ui.html
+
+In-Memory H2 DB Workspace Console: http://localhost:8080/h2-console
+
+JDBC URL: jdbc:h2:mem:inventorydb
+
+User / Pass: Ivo / Ivo2003Ivo
+
+🔑 Global Security Header
+Every protected resource route requires authentication validation checks. You must append the following global key pair directly inside your client request collection headers:
+X-API-Key: demo-key-2026
+
+🛠️ Verification Command Compendium (cURL Examples)
+1. Register a Global Supplier (Create)
+curl -X POST http://localhost:8080/suppliers \
+  -H "X-API-Key: demo-key-2026" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "KLIG Automotive Wholesale"}'
+
+2. Populate Product Inventory Ledger (Create)
+curl -X POST http://localhost:8080/products \
+  -H "X-API-Key: demo-key-2026" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "BMW AGM 95Ah Battery", "sku": "BMW-AGM-95", "price": 180.00, "quantity": 5, "supplierId": 1}'
+
+3. Read Active Catalog Index (Paginated Read)
+curl -X GET "http://localhost:8080/products?page=0&size=10" \
+  -H "X-API-Key: demo-key-2026"
+
+4. Execute a Transactional Sale (Update Resource)
+curl -X POST http://localhost:8080/products/1/movements \
+  -H "X-API-Key: demo-key-2026" \
+  -H "Content-Type: application/json" \
+  -d '{"type": "SALE", "quantity": -3, "reason": "Retail Counter Checkout"}'
+
+5. Isolate Historical System Metric Summary (Aggregated Report)
+curl -X GET http://localhost:8080/reports/movement-summary \
+  -H "X-API-Key: demo-key-2026"
+
+6. Mark a Product Record for Deletion (Soft Delete)
+curl -X DELETE http://localhost:8080/products/1 \
+  -H "X-API-Key: demo-key-2026"
+
+Method,Endpoint,Functional Context,Expected Status
+POST,/products,Register a new unique inventory product,210 Created
+GET,/products,Query active products (Supports filters/Pagination),200 OK
+GET,/products/{id}/stock,Fetch real-time total stock level quantity,200 OK
+POST,/products/{id}/movements,Append stock movement item (± adjustments),201 Created / 409
+GET,/products/{id}/movements,Trace item ledger audit sheets (Paginated),200 OK
+DELETE,/products/{id},Soft-delete a product from visible arrays,200 OK / 202
+POST,/suppliers,Introduce a corporate distribution supplier,201 Created
+GET,/reports/movement-summary,Monthly structural inventory distribution report,200 OK
+
+Developed as part of the Java Spring Boot Core Framework Competency Assessment 2026 · UACS
